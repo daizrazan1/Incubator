@@ -21,6 +21,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 
+// Fetch user's own tickets if logged in
+$userTickets = [];
+if (isLoggedIn()) {
+    $userTickets = fetchAll(
+        "SELECT * FROM support_tickets WHERE user_id = ? ORDER BY created_at DESC",
+        [$_SESSION['user_id']]
+    );
+}
+
 include 'includes/header.php';
 ?>
 
@@ -109,6 +118,64 @@ include 'includes/header.php';
         </div>
         
         <div>
+            <?php if (isLoggedIn()): ?>
+            <div class="build-summary" style="margin-bottom: 2rem;">
+                <h3 style="margin-bottom: 1rem; display: flex; align-items: center; gap: 0.5rem;">
+                    📬 My Inbox
+                    <?php 
+                    $unread = array_filter($userTickets, fn($t) => !empty($t['admin_reply']));
+                    if (count($unread) > 0): ?>
+                        <span style="background: var(--accent); color: white; border-radius: 20px; padding: 0.15rem 0.6rem; font-size: 0.75rem; font-weight: bold;">
+                            <?php echo count($unread); ?> repl<?php echo count($unread) === 1 ? 'y' : 'ies'; ?>
+                        </span>
+                    <?php endif; ?>
+                </h3>
+                
+                <?php if (empty($userTickets)): ?>
+                    <p style="color: var(--text-secondary); font-size: 0.9rem;">You haven't sent any messages yet.</p>
+                <?php else: ?>
+                    <div style="display: flex; flex-direction: column; gap: 1rem; max-height: 500px; overflow-y: auto;">
+                        <?php foreach ($userTickets as $ticket): 
+                            $statusColors = [
+                                'open' => '#FF9800',
+                                'in_progress' => '#2196F3',
+                                'resolved' => '#4CAF50',
+                                'closed' => '#9E9E9E'
+                            ];
+                            $statusColor = $statusColors[$ticket['status']] ?? '#FF9800';
+                        ?>
+                            <div style="background: var(--primary); border-radius: 8px; padding: 1rem; border: 1px solid var(--border); border-left: 4px solid <?php echo $statusColor; ?>;">
+                                <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 0.5rem;">
+                                    <strong style="color: var(--text); font-size: 0.95rem;"><?php echo htmlspecialchars($ticket['subject']); ?></strong>
+                                    <span style="background: <?php echo $statusColor; ?>; color: white; border-radius: 20px; padding: 0.15rem 0.6rem; font-size: 0.75rem; font-weight: 600; white-space: nowrap; margin-left: 0.5rem;">
+                                        <?php echo ucfirst(str_replace('_', ' ', $ticket['status'])); ?>
+                                    </span>
+                                </div>
+                                <p style="color: var(--text-secondary); font-size: 0.8rem; margin-bottom: 0.5rem;">
+                                    Sent: <?php echo date('M d, Y g:i A', strtotime($ticket['created_at'])); ?>
+                                </p>
+                                <p style="color: var(--text-secondary); font-size: 0.85rem; margin-bottom: 0.5rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
+                                    <?php echo htmlspecialchars(substr($ticket['message'], 0, 80)) . (strlen($ticket['message']) > 80 ? '...' : ''); ?>
+                                </p>
+                                <?php if (!empty($ticket['admin_reply'])): ?>
+                                    <div style="margin-top: 0.75rem; padding: 0.75rem; background: rgba(0,102,204,0.08); border-left: 3px solid var(--accent); border-radius: 0 6px 6px 0;">
+                                        <strong style="color: var(--accent); font-size: 0.8rem;">
+                                            💬 Reply from Support (<?php echo date('M d, Y', strtotime($ticket['admin_reply_at'])); ?>):
+                                        </strong>
+                                        <p style="margin-top: 0.35rem; font-size: 0.9rem; color: var(--text);">
+                                            <?php echo nl2br(htmlspecialchars($ticket['admin_reply'])); ?>
+                                        </p>
+                                    </div>
+                                <?php else: ?>
+                                    <p style="color: var(--text-secondary); font-size: 0.8rem; font-style: italic; margin-top: 0.5rem;">⏳ Awaiting response...</p>
+                                <?php endif; ?>
+                            </div>
+                        <?php endforeach; ?>
+                    </div>
+                <?php endif; ?>
+            </div>
+            <?php endif; ?>
+
             <div class="build-summary">
                 <h3>Contact Information</h3>
                 

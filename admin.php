@@ -68,10 +68,21 @@ $recentTraffic = fetchAll("
 
 $totalUsers = fetchOne("SELECT COUNT(*) as total FROM users");
 
+// Ensure admin_reply columns exist
+try {
+    $db->query("ALTER TABLE support_tickets ADD COLUMN IF NOT EXISTS admin_reply TEXT NULL");
+    $db->query("ALTER TABLE support_tickets ADD COLUMN IF NOT EXISTS admin_reply_at TIMESTAMP NULL");
+} catch (Exception $e) {}
+
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['update_status'])) {
     $ticketId = $_POST['ticket_id'] ?? 0;
     $newStatus = $_POST['new_status'] ?? 'open';
-    execute("UPDATE support_tickets SET status = ? WHERE ticket_id = ?", [$newStatus, $ticketId]);
+    $adminReply = trim($_POST['admin_reply'] ?? '');
+    if ($adminReply !== '') {
+        execute("UPDATE support_tickets SET status = ?, admin_reply = ?, admin_reply_at = NOW() WHERE ticket_id = ?", [$newStatus, $adminReply, $ticketId]);
+    } else {
+        execute("UPDATE support_tickets SET status = ? WHERE ticket_id = ?", [$newStatus, $ticketId]);
+    }
     header("Location: admin.php#messages");
     exit;
 }
@@ -446,12 +457,25 @@ include 'includes/header.php';
                                 | <?php echo date('M d, Y g:i A', strtotime($message['created_at'])); ?>
                             </div>
                         </div>
-                        <div style="display: flex; align-items: center; gap: 1rem;">
+                        <div>
                             <span class="status-badge status-<?php echo $message['status']; ?>">
                                 <?php echo ucfirst(str_replace('_', ' ', $message['status'])); ?>
                             </span>
-                            <form method="POST" class="status-form">
-                                <input type="hidden" name="ticket_id" value="<?php echo $message['ticket_id']; ?>">
+                        </div>
+                    </div>
+                    <div class="message-body">
+                        <?php echo nl2br(htmlspecialchars($message['message'])); ?>
+                    </div>
+                    <?php if (!empty($message['admin_reply'])): ?>
+                        <div style="margin-top: 0.75rem; padding: 0.75rem 1rem; background: rgba(0,136,255,0.1); border-left: 3px solid var(--accent); border-radius: 0 6px 6px 0;">
+                            <strong style="color: var(--accent); font-size: 0.85rem;">Admin Reply (<?php echo date('M d, Y g:i A', strtotime($message['admin_reply_at'])); ?>):</strong>
+                            <p style="margin-top: 0.25rem;"><?php echo nl2br(htmlspecialchars($message['admin_reply'])); ?></p>
+                        </div>
+                    <?php endif; ?>
+                    <div style="margin-top: 0.75rem;">
+                        <form method="POST" class="status-form" style="flex-direction: column; align-items: flex-start; gap: 0.5rem;">
+                            <input type="hidden" name="ticket_id" value="<?php echo $message['ticket_id']; ?>">
+                            <div style="display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap;">
                                 <select name="new_status">
                                     <option value="open" <?php echo $message['status'] === 'open' ? 'selected' : ''; ?>>Open</option>
                                     <option value="in_progress" <?php echo $message['status'] === 'in_progress' ? 'selected' : ''; ?>>In Progress</option>
@@ -461,11 +485,9 @@ include 'includes/header.php';
                                 <button type="submit" name="update_status" class="btn btn-secondary" style="padding: 0.5rem 1rem; font-size: 0.85rem;">
                                     Update
                                 </button>
-                            </form>
-                        </div>
-                    </div>
-                    <div class="message-body">
-                        <?php echo nl2br(htmlspecialchars($message['message'])); ?>
+                            </div>
+                            <textarea name="admin_reply" rows="3" placeholder="Write a reply to the user (optional)..." style="width: 100%; padding: 0.5rem; border-radius: 6px; border: 1px solid var(--border); background: var(--bg); color: var(--text); resize: vertical;"><?php echo htmlspecialchars($message['admin_reply'] ?? ''); ?></textarea>
+                        </form>
                     </div>
                 </div>
             <?php endforeach; ?>
