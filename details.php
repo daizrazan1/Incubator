@@ -139,7 +139,7 @@ include 'includes/header.php';
                         <label for="review_text" style="display: block; margin-bottom: 0.5rem;">Write a review:</label>
                         <textarea name="review_text" id="review_text" rows="4" style="width: 100%; padding: 0.5rem; border-radius: 4px; border: 1px solid var(--border-color);"></textarea>
                     </div>
-                    <button type="submit" style="padding: 0.5rem 1rem; background-color: var(--primary-color); color: white; border: none; border-radius: 4px; cursor: pointer;">Submit Review</button>
+                    <button type="submit" class="btn" style="margin-top: 0.5rem;">Submit Review</button>
                 </form>
                 
                 <?php if (empty($reviews)): ?>

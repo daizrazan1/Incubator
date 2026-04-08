@@ -1,27 +1,24 @@
 <?php
-// Database connection
-include 'db_config.php';
+require_once 'db_config.php';
 
-// Handle form submission
-if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    $part_id = $_POST['part_id'] ?? null;
-    $user_id = $_POST['user_id'] ?? null;
-    $rating = $_POST['rating'] ?? null;
-    $review_text = $_POST['review_text'] ?? '';
-    
-    if ($part_id && $user_id && $rating) {
-        // Insert review into the database
-        $stmt = $pdo->prepare("INSERT INTO reviews (part_id, user_id, rating, review_text) VALUES (?, ?, ?, ?)");
-        $stmt->execute([$part_id, $user_id, $rating, $review_text]);
-        
-        // Redirect back to the parts page
-        header('Location: parts.php');
-        exit;
-    } else {
-        echo 'Error: Missing required fields.';
-    }
+if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+    header('Location: /parts.php');
+    exit;
 }
 
-// Close database connection
-$pdo = null;
-?>
+$part_id = (int) ($_POST['part_id'] ?? 0);
+$user_id = (int) ($_POST['user_id'] ?? 0);
+$rating = (int) ($_POST['rating'] ?? 0);
+$review_text = trim($_POST['review_text'] ?? '');
+
+if ($part_id <= 0 || $user_id <= 0 || $rating < 1 || $rating > 5 || $review_text === '') {
+    die('Error: Missing required fields.');
+}
+
+execute(
+    "INSERT INTO reviews (part_id, user_id, rating, review_text) VALUES (?, ?, ?, ?)",
+    [$part_id, $user_id, $rating, $review_text]
+);
+
+header('Location: /details.php?part_id=' . $part_id);
+exit;
