@@ -140,7 +140,7 @@ function getCurrentUser() {
     if (!isLoggedIn()) {
         return null;
     }
-    
+
     return fetchOne("SELECT user_id, username, email FROM users WHERE user_id = ?", [$_SESSION['user_id']]);
 }
 

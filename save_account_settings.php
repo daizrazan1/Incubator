@@ -8,6 +8,7 @@ if (!isLoggedIn()) {
 
 $userId = (int) $_SESSION['user_id'];
 $username = trim($_POST['username'] ?? '');
+$imageUrl = trim($_POST['profile_image_url'] ?? '');
 
 if ($username === '') {
     header('Location: /account_settings.php?error=1');
@@ -20,7 +21,16 @@ if ($existing) {
     exit;
 }
 
-$profileImage = fetchOne("SELECT profile_image FROM users WHERE user_id = ?", [$userId])['profile_image'] ?? null;
+$existingUser = fetchOne("SELECT user_id, username FROM users WHERE user_id = ?", [$userId]);
+if (!$existingUser) {
+    header('Location: /account_settings.php?error=1');
+    exit;
+}
+
+$profileImage = null;
+if ($imageUrl !== '') {
+    $profileImage = filter_var($imageUrl, FILTER_VALIDATE_URL) ? $imageUrl : null;
+}
 
 if (!empty($_FILES['profile_image']['name'])) {
     $uploadDir = __DIR__ . '/uploads/avatars';
@@ -39,7 +49,7 @@ if (!empty($_FILES['profile_image']['name'])) {
     }
 }
 
-execute("UPDATE users SET username = ?, profile_image = ? WHERE user_id = ?", [$username, $profileImage, $userId]);
+execute("UPDATE users SET username = ?, profile_image_url = ? WHERE user_id = ?", [$username, $profileImage, $userId]);
 $_SESSION['username'] = $username;
 
 header('Location: /profile.php?updated=1');

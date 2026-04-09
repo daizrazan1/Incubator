@@ -9,6 +9,7 @@ if (!isLoggedIn()) {
 }
 
 $user = getCurrentUser();
+$currentImage = fetchOne("SELECT profile_image_url FROM users WHERE user_id = ?", [$_SESSION['user_id']]);
 
 include 'includes/header.php';
 ?>
@@ -20,6 +21,10 @@ include 'includes/header.php';
             <div style="margin-bottom: 1rem;">
                 <label style="display:block; margin-bottom: .5rem;">Username</label>
                 <input type="text" name="username" value="<?php echo htmlspecialchars($user['username'] ?? ''); ?>" required style="width:100%;">
+            </div>
+            <div style="margin-bottom: 1rem;">
+                <label style="display:block; margin-bottom: .5rem;">Image URL</label>
+                <input type="url" name="profile_image_url" value="<?php echo htmlspecialchars($currentImage['profile_image_url'] ?? ''); ?>" placeholder="https://example.com/photo.jpg" style="width:100%;">
             </div>
             <div style="margin-bottom: 1rem;">
                 <label style="display:block; margin-bottom: .5rem;">Profile Picture</label>
