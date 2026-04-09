@@ -49,7 +49,7 @@ if (!empty($_FILES['profile_image']['name'])) {
     }
 }
 
-execute("UPDATE users SET username = ?, profile_image_url = ? WHERE user_id = ?", [$username, $profileImage, $userId]);
+execute("UPDATE users SET username = ? WHERE user_id = ?", [$username, $userId]);
 $_SESSION['username'] = $username;
 
 header('Location: /profile.php?updated=1');
