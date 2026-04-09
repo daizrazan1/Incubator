@@ -1,5 +1,6 @@
 <?php
 require_once 'db_config.php';
+require_once 'includes/profile_helpers.php';
 
 $partId = $_GET['part_id'] ?? 0;
 
@@ -21,7 +22,7 @@ $merchants = fetchAll("SELECT pp.*, m.merchant_name, m.website_url
     WHERE pp.part_id = ? AND pp.in_stock = 1
     ORDER BY pp.price ASC", [$partId]);
 
-$reviews = fetchAll("SELECT r.*, u.username 
+$reviews = fetchAll("SELECT r.*, u.username, u.profile_image 
     FROM reviews r 
     LEFT JOIN users u ON r.user_id = u.user_id 
     WHERE r.part_id = ? 
@@ -154,7 +155,10 @@ include 'includes/header.php';
                     <?php foreach ($reviews as $review): ?>
                         <div class="build-item">
                             <div>
-                                <strong><?php echo htmlspecialchars($review['username'] ?? 'Anonymous'); ?></strong>
+                                <div style="display: flex; align-items: center; gap: 0.75rem;">
+                                    <img src="<?php echo htmlspecialchars(getProfileImageUrl($review)); ?>" alt="Profile picture" style="width: 36px; height: 36px; border-radius: 50%; object-fit: cover; border: 2px solid var(--border);">
+                                    <strong><?php echo htmlspecialchars($review['username'] ?? 'Anonymous'); ?></strong>
+                                </div>
                                 <span style="color: var(--highlight); margin-left: 1rem;">
                                     <?php echo str_repeat('⭐', $review['rating']); ?>
                                 </span>

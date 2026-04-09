@@ -1,5 +1,6 @@
 <?php
 require_once 'db_config.php';
+require_once 'includes/profile_helpers.php';
 $pageTitle = 'My Profile - PC Part Sniper';
 
 $currentUser = getCurrentUser();
@@ -120,6 +121,10 @@ include 'includes/header.php';
                 <h3>Account Settings</h3>
                 
                 <?php if ($user): ?>
+                    <div style="display: flex; flex-direction: column; align-items: center; gap: 1rem; margin-bottom: 1.5rem;">
+                        <img src="<?php echo htmlspecialchars(getProfileImageUrl($user)); ?>" alt="Profile picture" style="width: 96px; height: 96px; border-radius: 50%; object-fit: cover; border: 3px solid var(--accent);">
+                        <a href="/account_settings.php" class="btn btn-secondary" style="width: 100%; text-align: center;">Edit Account Settings</a>
+                    </div>
                     <div style="margin: 1.5rem 0;">
                         <p style="color: var(--text-secondary);">Username</p>
                         <p style="font-size: 1.2rem; font-weight: bold;">
