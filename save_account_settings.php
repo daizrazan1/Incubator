@@ -49,10 +49,11 @@ if (!empty($_FILES['profile_image']['name'])) {
     }
 }
 
+execute("UPDATE users SET username = ? WHERE user_id = ?", [$username, $userId]);
 if ($profileImage !== null) {
-    execute("UPDATE users SET username = ?, profile_image_url = ? WHERE user_id = ?", [$username, $profileImage, $userId]);
+    $_SESSION['profile_image_url'] = $profileImage;
 } else {
-    execute("UPDATE users SET username = ? WHERE user_id = ?", [$username, $userId]);
+    unset($_SESSION['profile_image_url']);
 }
 $_SESSION['username'] = $username;
 

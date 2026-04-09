@@ -23,7 +23,7 @@ include 'includes/header.php';
             </div>
             <div style="margin-bottom: 1rem;">
                 <label style="display:block; margin-bottom: .5rem;">Image URL</label>
-                <input type="url" name="profile_image_url" value="" placeholder="https://example.com/photo.jpg" style="width:100%;">
+                <input type="url" name="profile_image_url" value="<?php echo htmlspecialchars($_SESSION['profile_image_url'] ?? ''); ?>" placeholder="https://example.com/photo.jpg" style="width:100%;">
             </div>
             <div style="margin-bottom: 1rem;">
                 <label style="display:block; margin-bottom: .5rem;">Profile Picture</label>
