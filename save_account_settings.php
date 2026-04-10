@@ -21,40 +21,11 @@ if ($existing) {
     exit;
 }
 
-$existingUser = fetchOne("SELECT user_id, username FROM users WHERE user_id = ?", [$userId]);
-if (!$existingUser) {
-    header('Location: /account_settings.php?error=1');
-    exit;
-}
-
-$profileImage = null;
 if ($imageUrl !== '') {
     $profileImage = filter_var($imageUrl, FILTER_VALIDATE_URL) ? $imageUrl : null;
-}
-
-if (!empty($_FILES['profile_image']['name'])) {
-    $uploadDir = __DIR__ . '/uploads/avatars';
-    if (!is_dir($uploadDir)) {
-        mkdir($uploadDir, 0777, true);
-    }
-
-    $ext = strtolower(pathinfo($_FILES['profile_image']['name'], PATHINFO_EXTENSION));
-    $allowed = ['jpg', 'jpeg', 'png', 'webp', 'gif'];
-    if (in_array($ext, $allowed, true)) {
-        $fileName = 'user_' . $userId . '_' . time() . '.' . $ext;
-        $target = $uploadDir . '/' . $fileName;
-        if (move_uploaded_file($_FILES['profile_image']['tmp_name'], $target)) {
-            $profileImage = '/uploads/avatars/' . $fileName;
-        }
-    }
-}
-
-execute("UPDATE users SET username = ? WHERE user_id = ?", [$username, $userId]);
-if ($profileImage !== null) {
-    $_SESSION['profile_image_url'] = $profileImage;
-    file_put_contents(__DIR__ . '/.profile_image_' . $userId, $profileImage);
+    execute("UPDATE users SET username = ?, profile_image_url = ? WHERE user_id = ?", [$username, $profileImage, $userId]);
 } else {
-    unset($_SESSION['profile_image_url']);
+    execute("UPDATE users SET username = ? WHERE user_id = ?", [$username, $userId]);
 }
 $_SESSION['username'] = $username;
 

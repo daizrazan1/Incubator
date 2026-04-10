@@ -24,6 +24,9 @@ function getDB() {
         }
         
         $conn->set_charset("utf8mb4");
+
+        // Ensure profile_image_url column exists (safe to run every time)
+        $conn->query("ALTER TABLE users ADD COLUMN IF NOT EXISTS profile_image_url VARCHAR(500) DEFAULT NULL");
     }
     
     return $conn;
@@ -141,7 +144,7 @@ function getCurrentUser() {
         return null;
     }
 
-    return fetchOne("SELECT user_id, username, email FROM users WHERE user_id = ?", [$_SESSION['user_id']]);
+    return fetchOne("SELECT user_id, username, email, profile_image_url FROM users WHERE user_id = ?", [$_SESSION['user_id']]);
 }
 
 // Login user
