@@ -22,7 +22,7 @@ $merchants = fetchAll("SELECT pp.*, m.merchant_name, m.website_url
     WHERE pp.part_id = ? AND pp.in_stock = 1
     ORDER BY pp.price ASC", [$partId]);
 
-$reviews = fetchAll("SELECT r.*, u.username 
+$reviews = fetchAll("SELECT r.*, u.username, u.profile_image_url 
     FROM reviews r 
     LEFT JOIN users u ON r.user_id = u.user_id 
     WHERE r.part_id = ? 
