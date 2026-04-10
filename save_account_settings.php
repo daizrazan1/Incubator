@@ -52,6 +52,7 @@ if (!empty($_FILES['profile_image']['name'])) {
 execute("UPDATE users SET username = ? WHERE user_id = ?", [$username, $userId]);
 if ($profileImage !== null) {
     $_SESSION['profile_image_url'] = $profileImage;
+    file_put_contents(__DIR__ . '/.profile_image_' . $userId, $profileImage);
 } else {
     unset($_SESSION['profile_image_url']);
 }
