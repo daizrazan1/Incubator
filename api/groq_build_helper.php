@@ -26,7 +26,7 @@ $system = "You are a helpful PC building assistant. Recommend a PC build using t
 $userPrompt = "User request: {$prompt}\n\nAvailable parts:\n" . implode("\n", $inventory);
 
 $payload = [
-    'model' => 'llama-3.1-8b-instant',
+    'model' => 'llama-3.3-70b-versatile',
     'messages' => [
         ['role' => 'system', 'content' => $system],
         ['role' => 'user', 'content' => $userPrompt],
