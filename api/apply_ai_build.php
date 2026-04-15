@@ -26,6 +26,12 @@ if ($buildId <= 0) {
     exit;
 }
 
+$existing = fetchOne("SELECT build_id FROM builds WHERE build_id = ? AND user_id = ?", [$buildId, $_SESSION['user_id']]);
+if (!$existing) {
+    echo json_encode(['success' => false, 'error' => 'Build not found.']);
+    exit;
+}
+
 $allowedCategories = ['CPU', 'GPU', 'Motherboard', 'RAM', 'Storage', 'PSU', 'Case', 'Cooling'];
 execute("DELETE FROM build_parts WHERE build_id = ?", [$buildId]);
 
