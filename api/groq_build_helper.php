@@ -8,6 +8,11 @@ if (!$apiKey) {
     exit;
 }
 
+if (!isLoggedIn()) {
+    echo json_encode(['success' => false, 'error' => 'Please log in first.']);
+    exit;
+}
+
 $data = json_decode(file_get_contents('php://input'), true);
 $prompt = trim($data['prompt'] ?? '');
 

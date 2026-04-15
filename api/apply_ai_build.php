@@ -16,19 +16,22 @@ if (!is_array($plan)) {
     exit;
 }
 
+$currentUserId = (int) $_SESSION['user_id'];
+
+if ($buildId > 0) {
+    $existing = fetchOne("SELECT build_id FROM builds WHERE build_id = ? AND user_id = ?", [$buildId, $currentUserId]);
+    if (!$existing) {
+        $buildId = 0;
+    }
+}
+
 if ($buildId <= 0) {
-    execute("INSERT INTO builds (user_id, build_name, description, is_public) VALUES (?, ?, ?, ?)", [$_SESSION['user_id'], 'AI Build', '', 0]);
+    execute("INSERT INTO builds (user_id, build_name, description, is_public) VALUES (?, ?, ?, ?)", [$currentUserId, 'AI Build', '', 0]);
     $buildId = lastInsertId();
 }
 
 if ($buildId <= 0) {
     echo json_encode(['success' => false, 'error' => 'Could not create build.']);
-    exit;
-}
-
-$existing = fetchOne("SELECT build_id FROM builds WHERE build_id = ? AND user_id = ?", [$buildId, $_SESSION['user_id']]);
-if (!$existing) {
-    echo json_encode(['success' => false, 'error' => 'Build not found.']);
     exit;
 }
 
