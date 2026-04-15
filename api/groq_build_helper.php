@@ -16,14 +16,24 @@ if ($prompt === '') {
     exit;
 }
 
-$parts = fetchAll("SELECT part_name, category, brand, model, price FROM parts ORDER BY category, part_name LIMIT 60");
+$parts = fetchAll("SELECT part_id, part_name, category, brand, model, price FROM parts ORDER BY category, part_name LIMIT 200");
 $inventory = [];
 foreach ($parts as $part) {
-    $inventory[] = ($part['category'] ?? '') . ': ' . trim(($part['brand'] ?? '') . ' ' . ($part['part_name'] ?? '')) . ' - $' . number_format((float) ($part['price'] ?? 0), 2);
+    $inventory[] = [
+        'part_id' => (int) $part['part_id'],
+        'part_name' => $part['part_name'],
+        'category' => $part['category'],
+        'brand' => $part['brand'],
+        'model' => $part['model'],
+        'price' => (float) ($part['price'] ?? 0)
+    ];
 }
 
-$system = "You are a helpful PC building assistant. Recommend a PC build using the available parts list. Keep it concise and practical. Return plain text with sections: Suggested build, Why it fits, and Budget note.";
-$userPrompt = "User request: {$prompt}\n\nAvailable parts:\n" . implode("\n", $inventory);
+$system = "You are a PC build planner. Choose the best part_id for each category from the provided inventory. Return ONLY valid JSON with this schema: {\"build_name\": string, \"description\": string, \"parts\": {\"CPU\": 1, \"GPU\": 2, \"Motherboard\": 3, \"RAM\": 4, \"Storage\": 5, \"PSU\": 6, \"Case\": 7, \"Cooling\": 8}, \"summary\": string}. Use null for any category you cannot fill. Do not include markdown.";
+$userPrompt = json_encode([
+    'request' => $prompt,
+    'inventory' => $inventory
+], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
 
 $payload = [
     'model' => 'llama-3.3-70b-versatile',
@@ -31,8 +41,9 @@ $payload = [
         ['role' => 'system', 'content' => $system],
         ['role' => 'user', 'content' => $userPrompt],
     ],
-    'temperature' => 0.4,
-    'max_tokens' => 700,
+    'temperature' => 0.2,
+    'max_tokens' => 900,
+    'response_format' => ['type' => 'json_object']
 ];
 
 $ch = curl_init('https://api.groq.com/openai/v1/chat/completions');
@@ -57,10 +68,11 @@ if ($response === false || $error) {
 }
 
 $result = json_decode($response, true);
-$text = $result['choices'][0]['message']['content'] ?? '';
+$content = $result['choices'][0]['message']['content'] ?? '';
+$parsed = json_decode($content, true);
 
-if ($httpCode >= 200 && $httpCode < 300 && $text !== '') {
-    echo json_encode(['success' => true, 'response' => $text]);
+if ($httpCode >= 200 && $httpCode < 300 && is_array($parsed)) {
+    echo json_encode(['success' => true, 'plan' => $parsed]);
     exit;
 }
 

@@ -62,10 +62,10 @@ include 'includes/header.php';
                     </p>
                 </div>
             <?php endif; ?>
-
+            
             <div class="build-section">
                 <h3>Selected Components</h3>
-
+                
                 <?php foreach ($categories as $cat): ?>
                     <?php
                     $categoryPart = null;
@@ -76,7 +76,7 @@ include 'includes/header.php';
                         }
                     }
                     ?>
-
+                    
                     <?php if ($categoryPart): ?>
                         <?php
                         $partCompat = $compatibilityResult['part_compatibility'][$categoryPart['part_id']] ?? ['compatible' => true, 'issues' => []];
@@ -237,7 +237,22 @@ async function askAiHelper() {
             body: JSON.stringify({ prompt })
         });
         const data = await response.json();
-        output.textContent = data.success ? data.response : (data.error || 'AI request failed.');
+        if (data.success && data.plan) {
+            output.textContent = 'Applying build...';
+            const apply = await fetch('/api/apply_ai_build.php', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ plan: data.plan, build_id: <?php echo json_encode($buildId); ?> })
+            });
+            const applyData = await apply.json();
+            if (applyData.success) {
+                window.location.href = '/build.php?build_id=' + applyData.build_id;
+                return;
+            }
+            output.textContent = applyData.error || 'AI build could not be applied.';
+            return;
+        }
+        output.textContent = data.error || 'AI request failed.';
     } catch (e) {
         output.textContent = 'AI request failed.';
     }
