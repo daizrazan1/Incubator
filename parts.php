@@ -8,7 +8,7 @@ $brand = $_GET['brand'] ?? '';
 $minPrice = $_GET['min_price'] ?? '';
 $maxPrice = $_GET['max_price'] ?? '';
 $isUsed = $_GET['used'] ?? '';
-$buildId = $_GET['build_id'] ?? null; // Added to get build_id from URL
+$buildId = $_GET['build_id'] ?? null;
 
 $sql = "SELECT p.*, MIN(pp.price) as min_price 
         FROM parts p 
@@ -151,22 +151,16 @@ include 'includes/header.php';
 
 <script>
 function addToBuild(partId, buildId) {
-    // If buildId is empty string or null, set it to 'new'
-    if (!buildId || buildId === '') {
-        buildId = 'new';
-    }
-    
     fetch('/api/add_to_build.php', {
         method: 'POST',
         headers: {
             'Content-Type': 'application/json',
         },
-        body: JSON.stringify({ part_id: partId, build_id: buildId }), 
+        body: JSON.stringify({ part_id: partId, build_id: buildId || 'new' }), 
     })
     .then(response => response.json())
     .then(data => {
         if (data.success) {
-            // Redirect to the build page with the returned build_id
             window.location.href = `/build.php?build_id=${data.build_id}`;
         } else {
             alert('Failed to add part to build: ' + data.message);
@@ -197,7 +191,6 @@ function removeFromBuild(partId, buildId) {
     .then(response => response.json())
     .then(data => {
         if (data.success) {
-            // Reload the build page to reflect the removal
             window.location.reload();
         } else {
             alert('Failed to remove part from build: ' + data.message);
