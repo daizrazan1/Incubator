@@ -19,7 +19,7 @@ if ($prompt === '') {
 $parts = fetchAll("SELECT part_name, category, brand, model, price FROM parts ORDER BY category, part_name LIMIT 60");
 $inventory = [];
 foreach ($parts as $part) {
-    $inventory[] = ($part['category'] ?? '') . ': ' . ($part['brand'] ?? '') . ' ' . ($part['part_name'] ?? '') . ' - ' . formatCurrency((float) ($part['price'] ?? 0));
+    $inventory[] = ($part['category'] ?? '') . ': ' . trim(($part['brand'] ?? '') . ' ' . ($part['part_name'] ?? '')) . ' - $' . number_format((float) ($part['price'] ?? 0), 2);
 }
 
 $system = "You are a helpful PC building assistant. Recommend a PC build using the available parts list. Keep it concise and practical. Return plain text with sections: Suggested build, Why it fits, and Budget note.";
