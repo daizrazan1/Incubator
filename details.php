@@ -122,7 +122,6 @@ include 'includes/header.php';
             <div class="build-section">
                 <h2>Customer Reviews</h2>
                 
-                <!-- Add Review Form -->
                 <?php if (isLoggedIn()): ?>
                     <form action="/submit_review.php" method="POST" style="margin-bottom: 2rem;">
                         <input type="hidden" name="part_id" value="<?php echo $partId; ?>">
@@ -196,10 +195,10 @@ include 'includes/header.php';
                                         <?php echo formatCurrency($merchant['price']); ?>
                                     </div>
                                 </div>
-                                <a href="<?php echo htmlspecialchars($merchant['url']); ?>" 
+                                <a href="/api/tracked_redirect.php?part_id=<?php echo $partId; ?>&merchant_id=<?php echo $merchant['merchant_id']; ?>&url=<?php echo urlencode($merchant['url']); ?>" 
                                    target="_blank" 
                                    class="btn"
-                                   onclick="trackClick(<?php echo $partId; ?>, <?php echo $merchant['merchant_id']; ?>)">
+                                   rel="noopener">
                                     Buy Now
                                 </a>
                             </div>

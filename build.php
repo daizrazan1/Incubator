@@ -3,7 +3,6 @@ require_once 'db_config.php';
 require_once 'compatibility.php';
 $pageTitle = 'Build Your PC - PC Part Sniper';
 
-// Get build ID from session for temp builds or URL for saved builds
 $buildId = $_GET['build_id'] ?? ($_SESSION['temp_build_id'] ?? null);
 $build = null;
 $buildParts = [];
@@ -13,12 +12,7 @@ $compatibilityResult = null;
 if ($buildId) {
     $build = fetchOne("SELECT * FROM builds WHERE build_id = ?", [$buildId]);
     if ($build) {
-        $buildParts = fetchAll("SELECT bp.*, p.*,
-            (SELECT pp.price FROM part_prices pp WHERE pp.part_id = p.part_id ORDER BY pp.price ASC LIMIT 1) as best_price,
-            (SELECT m.merchant_name FROM part_prices pp JOIN merchants m ON pp.merchant_id = m.merchant_id WHERE pp.part_id = p.part_id ORDER BY pp.price ASC LIMIT 1) as best_merchant
-            FROM build_parts bp 
-            JOIN parts p ON bp.part_id = p.part_id 
-            WHERE bp.build_id = ?", [$buildId]);
+        $buildParts = fetchAll("SELECT bp.*, p.*,\n            (SELECT pp.price FROM part_prices pp WHERE pp.part_id = p.part_id ORDER BY pp.price ASC LIMIT 1) as best_price,\n            (SELECT m.merchant_name FROM part_prices pp JOIN merchants m ON pp.merchant_id = m.merchant_id WHERE pp.part_id = p.part_id ORDER BY pp.price ASC LIMIT 1) as best_merchant\n            FROM build_parts bp \n            JOIN parts p ON bp.part_id = p.part_id \n            WHERE bp.build_id = ?", [$buildId]);
         
         foreach ($buildParts as $part) {
             $totalPrice += $part['best_price'] ?? $part['price'] ?? 0;
@@ -29,7 +23,6 @@ if ($buildId) {
         }
     }
 } else {
-    // Create a temporary build for new users
     if (isLoggedIn()) {
         $currentUser = getCurrentUser();
         if ($currentUser && isset($currentUser['user_id']) && $currentUser['user_id'] > 0) {
@@ -50,6 +43,14 @@ include 'includes/header.php';
 
 <div class="container">
     <h1 class="section-title"><?php echo __('build_pc'); ?></h1>
+
+    <div class="build-section" style="margin-bottom: 2rem;">
+        <h2>AI Build Helper</h2>
+        <p style="color: var(--text-secondary); margin-bottom: 1rem;">Tell the assistant your budget and goal, and it will suggest a PC build.</p>
+        <textarea id="aiPrompt" rows="4" style="width: 100%; margin-bottom: 1rem;" placeholder="Example: I want a $1200 gaming PC for 1440p gaming."></textarea>
+        <button class="btn" onclick="askAiHelper()">Get AI Build Advice</button>
+        <div id="aiResponse" style="margin-top: 1rem; white-space: pre-wrap; color: var(--text);"></div>
+    </div>
     
     <div class="build-layout">
         <div class="build-main">
@@ -61,10 +62,10 @@ include 'includes/header.php';
                     </p>
                 </div>
             <?php endif; ?>
-            
+
             <div class="build-section">
                 <h3>Selected Components</h3>
-                
+
                 <?php foreach ($categories as $cat): ?>
                     <?php
                     $categoryPart = null;
@@ -75,7 +76,7 @@ include 'includes/header.php';
                         }
                     }
                     ?>
-                    
+
                     <?php if ($categoryPart): ?>
                         <?php
                         $partCompat = $compatibilityResult['part_compatibility'][$categoryPart['part_id']] ?? ['compatible' => true, 'issues' => []];
@@ -219,5 +220,28 @@ include 'includes/header.php';
         </div>
     </div>
 </div>
+
+<script>
+async function askAiHelper() {
+    const prompt = document.getElementById('aiPrompt').value.trim();
+    const output = document.getElementById('aiResponse');
+    if (!prompt) {
+        output.textContent = 'Please enter what kind of PC you want to build.';
+        return;
+    }
+    output.textContent = 'Thinking...';
+    try {
+        const response = await fetch('/api/groq_build_helper.php', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ prompt })
+        });
+        const data = await response.json();
+        output.textContent = data.success ? data.response : (data.error || 'AI request failed.');
+    } catch (e) {
+        output.textContent = 'AI request failed.';
+    }
+}
+</script>
 
 <?php include 'includes/footer.php'; ?>
