@@ -14,21 +14,19 @@ if (!$partId) {
 if ($buildId === 'new' || !$buildId || $buildId === 0) {
     $currentUser = getCurrentUser();
     $db = getDB();
-    $buildName = 'My Build';
+    $buildName = 'Temporary Build';
     $buildDesc = '';
     $isPublic = 0;
-    
+
     if ($currentUser && isset($currentUser['user_id']) && $currentUser['user_id'] > 0) {
-        // Logged-in user: create build with their user_id
         $userId = $currentUser['user_id'];
         $stmt = $db->prepare("INSERT INTO builds (user_id, build_name, description, is_public) VALUES (?, ?, ?, ?)");
         $stmt->bind_param("issi", $userId, $buildName, $buildDesc, $isPublic);
     } else {
-        // Non-logged-in user: create temporary build with NULL user_id
         $stmt = $db->prepare("INSERT INTO builds (build_name, description, is_public) VALUES (?, ?, ?)");
         $stmt->bind_param("ssi", $buildName, $buildDesc, $isPublic);
     }
-    
+
     if ($stmt->execute()) {
         $buildId = $db->insert_id;
     } else {
@@ -56,7 +54,7 @@ if ($existing) {
 }
 
 echo json_encode([
-    'success' => true, 
+    'success' => true,
     'build_id' => $buildId
 ]);
 ?>
