@@ -12,33 +12,22 @@ if (!$partId) {
 }
 
 if ($buildId === 'new' || !$buildId || $buildId === 0) {
-    $currentUser = getCurrentUser();
-    $db = getDB();
-    $buildName = 'Temporary Build';
-    $buildDesc = '';
-    $isPublic = 0;
-
-    if ($currentUser && isset($currentUser['user_id']) && $currentUser['user_id'] > 0) {
-        $userId = $currentUser['user_id'];
-        $stmt = $db->prepare("INSERT INTO builds (user_id, build_name, description, is_public) VALUES (?, ?, ?, ?)");
-        $stmt->bind_param("issi", $userId, $buildName, $buildDesc, $isPublic);
-    } else {
-        $stmt = $db->prepare("INSERT INTO builds (build_name, description, is_public) VALUES (?, ?, ?)");
-        $stmt->bind_param("ssi", $buildName, $buildDesc, $isPublic);
+    if (!isset($_SESSION['temp_build_parts'])) {
+        $_SESSION['temp_build_parts'] = [];
     }
-
-    if ($stmt->execute()) {
-        $buildId = $db->insert_id;
-    } else {
-        echo json_encode(['success' => false, 'message' => 'Failed to create build: ' . $db->error]);
-        exit;
-    }
+    $buildId = 'temp';
 }
 
 $part = fetchOne("SELECT category FROM parts WHERE part_id = ?", [$partId]);
 
 if (!$part) {
     echo json_encode(['success' => false, 'message' => 'Part not found']);
+    exit;
+}
+
+if ($buildId === 'temp') {
+    $_SESSION['temp_build_parts'][$part['category']] = (int) $partId;
+    echo json_encode(['success' => true, 'build_id' => 0]);
     exit;
 }
 
