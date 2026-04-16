@@ -14,30 +14,24 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $isPublic = isset($_POST['is_public']) ? 1 : 0;
     $userId = $currentUser['user_id'];
 
-    if (!$buildId && !empty($_SESSION['temp_build_parts']) && is_array($_SESSION['temp_build_parts'])) {
-        execute("INSERT INTO builds (user_id, build_name, description, is_public) VALUES (?, ?, ?, ?)", [$userId, $buildName, $description, $isPublic]);
-        $buildId = lastInsertId();
-
-        foreach ($_SESSION['temp_build_parts'] as $category => $partId) {
-            if (!$partId) {
-                continue;
-            }
-            execute("INSERT INTO build_parts (build_id, part_id, category) VALUES (?, ?, ?)", [$buildId, $partId, $category]);
-        }
-
-        unset($_SESSION['temp_build_parts']);
-        header("Location: /build.php?build_id=$buildId");
-        exit;
-    }
-
-    if ($buildId) {
+    if ($buildId && $buildId !== '0') {
         execute("UPDATE builds SET user_id = ?, build_name = ?, description = ?, is_public = ? WHERE build_id = ?",
                [$userId, $buildName, $description, $isPublic, $buildId]);
+        unset($_SESSION['temp_build_parts']);
         header("Location: /build.php?build_id=$buildId");
     } else {
         execute("INSERT INTO builds (user_id, build_name, description, is_public) VALUES (?, ?, ?, ?)",
                [$userId, $buildName, $description, $isPublic]);
         $newBuildId = lastInsertId();
+        if (!empty($_SESSION['temp_build_parts']) && is_array($_SESSION['temp_build_parts'])) {
+            foreach ($_SESSION['temp_build_parts'] as $category => $partId) {
+                if (!$partId) {
+                    continue;
+                }
+                execute("INSERT INTO build_parts (build_id, part_id, category) VALUES (?, ?, ?)", [$newBuildId, $partId, $category]);
+            }
+        }
+        unset($_SESSION['temp_build_parts']);
         header("Location: /build.php?build_id=$newBuildId");
     }
 } else {
