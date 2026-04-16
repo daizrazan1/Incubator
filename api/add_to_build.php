@@ -24,7 +24,7 @@ if (!isset($_SESSION['temp_build_parts']) || !is_array($_SESSION['temp_build_par
 
 if ($buildId === 'new' || !$buildId || $buildId === 0 || $buildId === '0') {
     $_SESSION['temp_build_parts'][$part['category']] = (int) $partId;
-    echo json_encode(['success' => true, 'build_id' => 0]);
+    echo json_encode(['success' => true, 'build_id' => 'temp']);
     exit;
 }
 

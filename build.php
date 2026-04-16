@@ -10,7 +10,7 @@ $buildParts = [];
 $totalPrice = 0;
 $compatibilityResult = null;
 
-if ($buildId) {
+if ($buildId && $buildId !== 'temp') {
     $build = fetchOne("SELECT * FROM builds WHERE build_id = ?", [$buildId]);
     if ($build) {
         $buildParts = fetchAll("SELECT bp.*, p.*, 
@@ -132,11 +132,11 @@ include 'includes/header.php';
                                 <div class="price-vendor"><?php echo htmlspecialchars($displayMerchant); ?></div>
                             </div>
                             <div class="part-actions">
-                                <a href="/parts.php?category=<?php echo urlencode($cat); ?><?php echo $buildId ? '&build_id=' . $buildId : ''; ?>" class="btn btn-secondary">Change</a>
+                                <a href="/parts.php?category=<?php echo urlencode($cat); ?><?php echo $buildId && $buildId !== 'temp' ? '&build_id=' . $buildId : ''; ?>" class="btn btn-secondary">Change</a>
                                 <?php if ($isTemp): ?>
-                                    <button onclick="removeTempPart(<?php echo json_encode($categoryPart['category']); ?>)" class="btn-remove" title="Remove part">✕</button>
+                                    <button type="button" onclick="removeTempPart('<?php echo htmlspecialchars($categoryPart['category']); ?>')" class="btn-remove" title="Remove part">✕</button>
                                 <?php else: ?>
-                                    <button onclick="removeSavedPart(<?php echo json_encode($categoryPart['build_part_id']); ?>, <?php echo json_encode($categoryPart['category']); ?>, <?php echo json_encode($buildId); ?>)" class="btn-remove" title="Remove part">✕</button>
+                                    <button type="button" onclick="removeSavedPart(<?php echo (int) $categoryPart['build_part_id']; ?>, '<?php echo htmlspecialchars($categoryPart['category']); ?>', <?php echo (int) $buildId; ?>)" class="btn-remove" title="Remove part">✕</button>
                                 <?php endif; ?>
                             </div>
                         </div>
@@ -145,7 +145,7 @@ include 'includes/header.php';
                             <div style="min-width: 100px;"><strong style="color: var(--text-secondary);"><?php echo $cat; ?></strong></div>
                             <div style="flex: 1;"><span style="color: var(--text-secondary);">Not selected</span></div>
                             <div>
-                                <a href="/parts.php?category=<?php echo urlencode($cat); ?><?php echo $buildId ? '&build_id=' . $buildId : ''; ?>" class="btn" style="padding: 0.5rem 1rem; font-size: 0.9rem;">Choose</a>
+                                <a href="/parts.php?category=<?php echo urlencode($cat); ?><?php echo $buildId && $buildId !== 'temp' ? '&build_id=' . $buildId : ''; ?>" class="btn" style="padding: 0.5rem 1rem; font-size: 0.9rem;">Choose</a>
                             </div>
                         </div>
                     <?php endif; ?>
@@ -187,7 +187,7 @@ include 'includes/header.php';
                     <div class="total-price"><?php echo formatCurrency($totalPrice); ?></div>
                 </div>
                 
-                <?php if (!empty($buildParts) && $buildId): ?>
+                <?php if (!empty($buildParts) && $buildId && $buildId !== 'temp'): ?>
                     <a href="/checkout.php?build_id=<?php echo $buildId; ?>" class="btn" style="width: 100%; margin-bottom: 1rem;">Proceed to Checkout</a>
                 <?php endif; ?>
                 
@@ -197,7 +197,7 @@ include 'includes/header.php';
                     </div>
                 <?php else: ?>
                 <form method="POST" action="/api/save_build.php" style="margin-top: 1rem;">
-                    <?php if ($buildId): ?>
+                    <?php if ($buildId && $buildId !== 'temp'): ?>
                         <input type="hidden" name="build_id" value="<?php echo $buildId; ?>">
                     <?php endif; ?>
                     <div class="form-group">
