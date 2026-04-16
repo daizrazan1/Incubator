@@ -4,7 +4,7 @@ require_once 'compatibility.php';
 $pageTitle = 'Build Your PC - PC Part Sniper';
 $isLoggedInUser = isLoggedIn();
 
-$buildId = $_GET['build_id'] ?? ($_SESSION['temp_build_id'] ?? null);
+$buildId = $_GET['build_id'] ?? null;
 $build = null;
 $buildParts = [];
 $totalPrice = 0;
@@ -14,25 +14,11 @@ if ($buildId) {
     $build = fetchOne("SELECT * FROM builds WHERE build_id = ?", [$buildId]);
     if ($build) {
         $buildParts = fetchAll("SELECT bp.*, p.*,\n            (SELECT pp.price FROM part_prices pp WHERE pp.part_id = p.part_id ORDER BY pp.price ASC LIMIT 1) as best_price,\n            (SELECT m.merchant_name FROM part_prices pp JOIN merchants m ON pp.merchant_id = m.merchant_id WHERE pp.part_id = p.part_id ORDER BY pp.price ASC LIMIT 1) as best_merchant\n            FROM build_parts bp \n            JOIN parts p ON bp.part_id = p.part_id \n            WHERE bp.build_id = ?", [$buildId]);
-        
         foreach ($buildParts as $part) {
             $totalPrice += $part['best_price'] ?? $part['price'] ?? 0;
         }
-        
         if (!empty($buildParts)) {
             $compatibilityResult = checkCompatibility($buildParts);
-        }
-    }
-} else {
-    if (isLoggedIn()) {
-        $currentUser = getCurrentUser();
-        if ($currentUser && isset($currentUser['user_id']) && $currentUser['user_id'] > 0) {
-            execute("INSERT INTO builds (user_id, build_name, description, is_public) VALUES (?, ?, ?, ?)",
-                   [$currentUser['user_id'], 'Untitled Build', '', 0]);
-            $buildId = lastInsertId();
-            if ($buildId > 0) {
-                $_SESSION['temp_build_id'] = $buildId;
-            }
         }
     }
 }
@@ -92,9 +78,7 @@ include 'includes/header.php';
                         $displayMerchant = $categoryPart['best_merchant'] ?? 'N/A';
                         ?>
                         <div class="build-item-wide <?php echo $compatClass; ?>">
-                            <div class="part-category">
-                                <strong><?php echo $cat; ?></strong>
-                            </div>
+                            <div class="part-category"><strong><?php echo $cat; ?></strong></div>
                             <div class="part-image" style="width: 60px; height: 60px;">
                                 <?php if (!empty($categoryPart['image_url'])): ?>
                                     <img src="<?php echo htmlspecialchars($categoryPart['image_url']); ?>" alt="<?php echo htmlspecialchars($categoryPart['part_name']); ?>" style="width: 100%; height: 100%; object-fit: contain;">
@@ -103,12 +87,8 @@ include 'includes/header.php';
                                 <?php endif; ?>
                             </div>
                             <div class="part-info">
-                                <div class="part-name">
-                                    <strong><?php echo htmlspecialchars($categoryPart['part_name']); ?></strong>
-                                </div>
-                                <div class="part-brand">
-                                    <?php echo htmlspecialchars($categoryPart['brand']); ?>
-                                </div>
+                                <div class="part-name"><strong><?php echo htmlspecialchars($categoryPart['part_name']); ?></strong></div>
+                                <div class="part-brand"><?php echo htmlspecialchars($categoryPart['brand']); ?></div>
                                 <?php if (!empty($partCompat['issues'])): ?>
                                     <div class="part-issues">
                                         <?php foreach ($partCompat['issues'] as $issue): ?>
@@ -122,23 +102,16 @@ include 'includes/header.php';
                                 <div class="price-vendor"><?php echo htmlspecialchars($displayMerchant); ?></div>
                             </div>
                             <div class="part-actions">
-                                <a href="/parts.php?category=<?php echo urlencode($cat); ?>&build_id=<?php echo $buildId; ?>" 
-                                   class="btn btn-secondary">Change</a>
-                                <button onclick="removePart(<?php echo $categoryPart['build_part_id']; ?>)" 
-                                        class="btn-remove" title="Remove part">✕</button>
+                                <a href="/parts.php?category=<?php echo urlencode($cat); ?><?php echo $buildId ? '&build_id=' . $buildId : ''; ?>" class="btn btn-secondary">Change</a>
+                                <button onclick="removePart(<?php echo $categoryPart['build_part_id']; ?>)" class="btn-remove" title="Remove part">✕</button>
                             </div>
                         </div>
                     <?php else: ?>
                         <div class="build-item-compact">
-                            <div style="min-width: 100px;">
-                                <strong style="color: var(--text-secondary);"><?php echo $cat; ?></strong>
-                            </div>
-                            <div style="flex: 1;">
-                                <span style="color: var(--text-secondary);">Not selected</span>
-                            </div>
+                            <div style="min-width: 100px;"><strong style="color: var(--text-secondary);"><?php echo $cat; ?></strong></div>
+                            <div style="flex: 1;"><span style="color: var(--text-secondary);">Not selected</span></div>
                             <div>
-                                <a href="/parts.php?category=<?php echo urlencode($cat); ?>&build_id=<?php echo $buildId; ?>" 
-                                   class="btn" style="padding: 0.5rem 1rem; font-size: 0.9rem;">Choose</a>
+                                <a href="/parts.php?category=<?php echo urlencode($cat); ?><?php echo $buildId ? '&build_id=' . $buildId : ''; ?>" class="btn" style="padding: 0.5rem 1rem; font-size: 0.9rem;">Choose</a>
                             </div>
                         </div>
                     <?php endif; ?>
@@ -148,11 +121,8 @@ include 'includes/header.php';
             <?php if (!empty($buildParts) && $compatibilityResult): ?>
                 <div class="build-section">
                     <h3>Compatibility Check</h3>
-                    
                     <?php if ($compatibilityResult['overall_compatible']): ?>
-                        <div class="alert alert-success">
-                            <strong>✓ All parts are compatible!</strong>
-                        </div>
+                        <div class="alert alert-success"><strong>✓ All parts are compatible!</strong></div>
                     <?php else: ?>
                         <div class="alert alert-error">
                             <strong>⚠ Compatibility Issues Found:</strong>
@@ -170,23 +140,17 @@ include 'includes/header.php';
         <div class="build-sidebar">
             <div class="build-summary">
                 <h3>Build Summary</h3>
-                
                 <div style="margin: 1.5rem 0;">
                     <p style="color: var(--text-secondary);">Total Components</p>
-                    <p style="font-size: 1.5rem; font-weight: bold;">
-                        <?php echo count($buildParts); ?> / 8
-                    </p>
+                    <p style="font-size: 1.5rem; font-weight: bold;"><?php echo count($buildParts); ?> / 8</p>
                 </div>
-                
                 <div style="margin: 1.5rem 0;">
                     <p style="color: var(--text-secondary);">Estimated Total</p>
                     <div class="total-price"><?php echo formatCurrency($totalPrice); ?></div>
                 </div>
                 
-                <?php if (!empty($buildParts)): ?>
-                    <a href="/checkout.php?build_id=<?php echo $buildId; ?>" class="btn" style="width: 100%; margin-bottom: 1rem;">
-                        Proceed to Checkout
-                    </a>
+                <?php if (!empty($buildParts) && $buildId): ?>
+                    <a href="/checkout.php?build_id=<?php echo $buildId; ?>" class="btn" style="width: 100%; margin-bottom: 1rem;">Proceed to Checkout</a>
                 <?php endif; ?>
                 
                 <?php if (!isLoggedIn()): ?>
@@ -198,28 +162,20 @@ include 'includes/header.php';
                     <?php if ($buildId): ?>
                         <input type="hidden" name="build_id" value="<?php echo $buildId; ?>">
                     <?php endif; ?>
-                    
                     <div class="form-group">
                         <label>Build Name</label>
-                        <input type="text" name="build_name" 
-                               value="<?php echo htmlspecialchars($build['build_name'] ?? ''); ?>" 
-                               placeholder="My Gaming PC" required>
+                        <input type="text" name="build_name" value="<?php echo htmlspecialchars($build['build_name'] ?? ''); ?>" placeholder="My Gaming PC" required>
                     </div>
-                    
                     <div class="form-group">
                         <label>Description</label>
-                        <textarea name="description" rows="3" 
-                                  placeholder="Build description..."><?php echo htmlspecialchars($build['description'] ?? ''); ?></textarea>
+                        <textarea name="description" rows="3" placeholder="Build description..."><?php echo htmlspecialchars($build['description'] ?? ''); ?></textarea>
                     </div>
-                    
                     <div class="form-group">
                         <label>
-                            <input type="checkbox" name="is_public" value="1" 
-                                   <?php echo ($build['is_public'] ?? 0) ? 'checked' : ''; ?>>
+                            <input type="checkbox" name="is_public" value="1" <?php echo ($build['is_public'] ?? 0) ? 'checked' : ''; ?>>
                             Make build public
                         </label>
                     </div>
-                    
                     <button type="submit" class="btn" style="width: 100%;">Save Build</button>
                 </form>
                 <?php endif; ?>
