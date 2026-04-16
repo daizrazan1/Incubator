@@ -13,7 +13,12 @@ $compatibilityResult = null;
 if ($buildId) {
     $build = fetchOne("SELECT * FROM builds WHERE build_id = ?", [$buildId]);
     if ($build) {
-        $buildParts = fetchAll("SELECT bp.*, p.*,\n            (SELECT pp.price FROM part_prices pp WHERE pp.part_id = p.part_id ORDER BY pp.price ASC LIMIT 1) as best_price,\n            (SELECT m.merchant_name FROM part_prices pp JOIN merchants m ON pp.merchant_id = m.merchant_id WHERE pp.part_id = p.part_id ORDER BY pp.price ASC LIMIT 1) as best_merchant\n            FROM build_parts bp \n            JOIN parts p ON bp.part_id = p.part_id \n            WHERE bp.build_id = ?", [$buildId]);
+        $buildParts = fetchAll("SELECT bp.*, p.*, 
+            (SELECT pp.price FROM part_prices pp WHERE pp.part_id = p.part_id ORDER BY pp.price ASC LIMIT 1) as best_price,
+            (SELECT m.merchant_name FROM part_prices pp JOIN merchants m ON pp.merchant_id = m.merchant_id WHERE pp.part_id = p.part_id ORDER BY pp.price ASC LIMIT 1) as best_merchant
+            FROM build_parts bp
+            JOIN parts p ON bp.part_id = p.part_id
+            WHERE bp.build_id = ?", [$buildId]);
         foreach ($buildParts as $part) {
             $totalPrice += $part['best_price'] ?? $part['price'] ?? 0;
         }
@@ -26,7 +31,10 @@ if ($buildId) {
 if (!empty($_SESSION['temp_build_parts']) && is_array($_SESSION['temp_build_parts'])) {
     $tempIds = array_values($_SESSION['temp_build_parts']);
     if (!empty($tempIds)) {
-        $tempParts = fetchAll("SELECT p.*,\n            (SELECT pp.price FROM part_prices pp WHERE pp.part_id = p.part_id ORDER BY pp.price ASC LIMIT 1) as best_price,\n            (SELECT m.merchant_name FROM part_prices pp JOIN merchants m ON pp.merchant_id = m.merchant_id WHERE pp.part_id = p.part_id ORDER BY pp.price ASC LIMIT 1) as best_merchant\n            FROM parts p WHERE p.part_id IN (" . implode(',', array_map('intval', $tempIds)) . ")");
+        $tempParts = fetchAll("SELECT p.*, 
+            (SELECT pp.price FROM part_prices pp WHERE pp.part_id = p.part_id ORDER BY pp.price ASC LIMIT 1) as best_price,
+            (SELECT m.merchant_name FROM part_prices pp JOIN merchants m ON pp.merchant_id = m.merchant_id WHERE pp.part_id = p.part_id ORDER BY pp.price ASC LIMIT 1) as best_merchant
+            FROM parts p WHERE p.part_id IN (" . implode(',', array_map('intval', $tempIds)) . ")");
         $buildParts = [];
         $totalPrice = 0;
         foreach ($_SESSION['temp_build_parts'] as $category => $partId) {
@@ -97,6 +105,7 @@ include 'includes/header.php';
                         $compatClass = $partCompat['compatible'] ? 'compatible' : 'incompatible';
                         $displayPrice = $categoryPart['best_price'] ?? $categoryPart['price'] ?? 0;
                         $displayMerchant = $categoryPart['best_merchant'] ?? 'N/A';
+                        $isTemp = ((int)($categoryPart['build_part_id'] ?? 0)) === 0;
                         ?>
                         <div class="build-item-wide <?php echo $compatClass; ?>">
                             <div class="part-category"><strong><?php echo $cat; ?></strong></div>
@@ -124,7 +133,11 @@ include 'includes/header.php';
                             </div>
                             <div class="part-actions">
                                 <a href="/parts.php?category=<?php echo urlencode($cat); ?><?php echo $buildId ? '&build_id=' . $buildId : ''; ?>" class="btn btn-secondary">Change</a>
-                                <button onclick="removePart(<?php echo json_encode($categoryPart['build_part_id']); ?>, <?php echo json_encode($categoryPart['category']); ?>, <?php echo json_encode($buildId); ?>)" class="btn-remove" title="Remove part">✕</button>
+                                <?php if ($isTemp): ?>
+                                    <button onclick="removeTempPart(<?php echo json_encode($categoryPart['category']); ?>)" class="btn-remove" title="Remove part">✕</button>
+                                <?php else: ?>
+                                    <button onclick="removeSavedPart(<?php echo json_encode($categoryPart['build_part_id']); ?>, <?php echo json_encode($categoryPart['category']); ?>, <?php echo json_encode($buildId); ?>)" class="btn-remove" title="Remove part">✕</button>
+                                <?php endif; ?>
                             </div>
                         </div>
                     <?php else: ?>
@@ -137,6 +150,10 @@ include 'includes/header.php';
                         </div>
                     <?php endif; ?>
                 <?php endforeach; ?>
+            </div>
+            
+            <div class="build-section">
+                <button class="btn btn-secondary" type="button" onclick="clearAllParts()" style="width: 100%;">Clear All Parts</button>
             </div>
             
             <?php if (!empty($buildParts) && $compatibilityResult): ?>
@@ -241,7 +258,22 @@ async function askAiHelper() {
         output.textContent = 'AI request failed.';
     }
 }
-function removePart(buildPartId, category, buildId) {
+function removeTempPart(category) {
+    fetch('/api/remove_from_build.php', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ category: category })
+    }).then(response => response.json()).then(data => {
+        if (data.success) {
+            window.location.reload();
+        } else {
+            alert('Failed to remove part: ' + data.message);
+        }
+    }).catch(() => {
+        alert('An error occurred while removing the part.');
+    });
+}
+function removeSavedPart(buildPartId, category, buildId) {
     fetch('/api/remove_from_build.php', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -254,6 +286,20 @@ function removePart(buildPartId, category, buildId) {
         }
     }).catch(() => {
         alert('An error occurred while removing the part.');
+    });
+}
+function clearAllParts() {
+    fetch('/api/clear_build.php', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' }
+    }).then(response => response.json()).then(data => {
+        if (data.success) {
+            window.location.reload();
+        } else {
+            alert('Failed to clear build: ' + data.message);
+        }
+    }).catch(() => {
+        alert('An error occurred while clearing the build.');
     });
 }
 </script>

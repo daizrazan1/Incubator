@@ -7,13 +7,13 @@ $buildPartId = $data['build_part_id'] ?? null;
 $category = $data['category'] ?? null;
 $buildId = $data['build_id'] ?? null;
 
-if ($buildPartId) {
-    execute("DELETE FROM build_parts WHERE build_part_id = ?", [$buildPartId]);
+if ($buildPartId && (int) $buildPartId > 0) {
+    execute("DELETE FROM build_parts WHERE build_part_id = ?", [(int) $buildPartId]);
     echo json_encode(['success' => true]);
     exit;
 }
 
-if ($category && (!empty($_SESSION['temp_build_parts']) && is_array($_SESSION['temp_build_parts']))) {
+if ($category && isset($_SESSION['temp_build_parts'][$category])) {
     unset($_SESSION['temp_build_parts'][$category]);
     echo json_encode(['success' => true]);
     exit;
