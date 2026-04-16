@@ -24,21 +24,25 @@ if ($buildId) {
 }
 
 if (!empty($_SESSION['temp_build_parts']) && is_array($_SESSION['temp_build_parts'])) {
-    $tempParts = fetchAll("SELECT p.*,\n        (SELECT pp.price FROM part_prices pp WHERE pp.part_id = p.part_id ORDER BY pp.price ASC LIMIT 1) as best_price,\n        (SELECT m.merchant_name FROM part_prices pp JOIN merchants m ON pp.merchant_id = m.merchant_id WHERE pp.part_id = p.part_id ORDER BY pp.price ASC LIMIT 1) as best_merchant\n        FROM parts p WHERE p.part_id IN (" . implode(',', array_map('intval', array_values($_SESSION['temp_build_parts']))) . ")");
-    $buildParts = [];
-    foreach ($_SESSION['temp_build_parts'] as $category => $partId) {
-        foreach ($tempParts as $part) {
-            if ((int) $part['part_id'] === (int) $partId) {
-                $part['category'] = $category;
-                $part['build_part_id'] = 0;
-                $buildParts[] = $part;
-                $totalPrice += $part['best_price'] ?? $part['price'] ?? 0;
-                break;
+    $tempIds = array_values($_SESSION['temp_build_parts']);
+    if (!empty($tempIds)) {
+        $tempParts = fetchAll("SELECT p.*,\n            (SELECT pp.price FROM part_prices pp WHERE pp.part_id = p.part_id ORDER BY pp.price ASC LIMIT 1) as best_price,\n            (SELECT m.merchant_name FROM part_prices pp JOIN merchants m ON pp.merchant_id = m.merchant_id WHERE pp.part_id = p.part_id ORDER BY pp.price ASC LIMIT 1) as best_merchant\n            FROM parts p WHERE p.part_id IN (" . implode(',', array_map('intval', $tempIds)) . ")");
+        $buildParts = [];
+        $totalPrice = 0;
+        foreach ($_SESSION['temp_build_parts'] as $category => $partId) {
+            foreach ($tempParts as $part) {
+                if ((int) $part['part_id'] === (int) $partId) {
+                    $part['category'] = $category;
+                    $part['build_part_id'] = 0;
+                    $buildParts[] = $part;
+                    $totalPrice += $part['best_price'] ?? $part['price'] ?? 0;
+                    break;
+                }
             }
         }
-    }
-    if (!empty($buildParts)) {
-        $compatibilityResult = checkCompatibility($buildParts);
+        if (!empty($buildParts)) {
+            $compatibilityResult = checkCompatibility($buildParts);
+        }
     }
 }
 
@@ -122,7 +126,7 @@ include 'includes/header.php';
                             </div>
                             <div class="part-actions">
                                 <a href="/parts.php?category=<?php echo urlencode($cat); ?><?php echo $buildId ? '&build_id=' . $buildId : ''; ?>" class="btn btn-secondary">Change</a>
-                                <button onclick="removePart(<?php echo $categoryPart['build_part_id']; ?>)" class="btn-remove" title="Remove part">✕</button>
+                                <button onclick="removePart(<?php echo json_encode($categoryPart['build_part_id']); ?>, <?php echo json_encode($categoryPart['category']); ?>, <?php echo json_encode($buildId); ?>)" class="btn-remove" title="Remove part">✕</button>
                             </div>
                         </div>
                     <?php else: ?>
@@ -238,6 +242,21 @@ async function askAiHelper() {
     } catch (e) {
         output.textContent = 'AI request failed.';
     }
+}
+function removePart(buildPartId, category, buildId) {
+    fetch('/api/remove_from_build.php', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ build_part_id: buildPartId, category: category, build_id: buildId })
+    }).then(response => response.json()).then(data => {
+        if (data.success) {
+            window.location.reload();
+        } else {
+            alert('Failed to remove part: ' + data.message);
+        }
+    }).catch(() => {
+        alert('An error occurred while removing the part.');
+    });
 }
 </script>
 
