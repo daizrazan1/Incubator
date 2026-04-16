@@ -73,9 +73,7 @@ include 'includes/header.php';
             <?php if ($build): ?>
                 <div class="build-section">
                     <h2><?php echo htmlspecialchars($build['build_name']); ?></h2>
-                    <p style="color: var(--text-secondary);">
-                        <?php echo htmlspecialchars($build['description'] ?? ''); ?>
-                    </p>
+                    <p style="color: var(--text-secondary);"><?php echo htmlspecialchars($build['description'] ?? ''); ?></p>
                 </div>
             <?php endif; ?>
             
