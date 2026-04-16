@@ -4,7 +4,7 @@ require_once '../db_config.php';
 
 $apiKey = getenv('GROQ_API_KEY');
 if (!$apiKey) {
-    echo json_encode(['success' => false, 'error' => 'Groq API key is not configured.']);
+    echo json_encode(['success' => false, 'error' => 'Groq API key is not configured. Set GROQ_API_KEY in Secrets.']);
     exit;
 }
 
