@@ -4,13 +4,11 @@ if (session_status() === PHP_SESSION_NONE) {
     session_start();
 }
 
-// Database configuration
-// NOTE: For production, move these credentials to environment variables
-// Example: define('DB_HOST', getenv('DB_HOST'));
-define('DB_HOST', 'srv941.hstgr.io');
-define('DB_NAME', 'u237055794_comp');
-define('DB_USER', 'u237055794_comp');
-define('DB_PASS', ';zX#rHaV6');
+// Database configuration - reads from environment variables (set in Replit Secrets)
+define('DB_HOST', getenv('DB_HOST') ?: 'srv941.hstgr.io');
+define('DB_NAME', getenv('DB_NAME') ?: 'u237055794_comp');
+define('DB_USER', getenv('DB_USER') ?: 'u237055794_comp');
+define('DB_PASS', getenv('DB_PASS') ?: ';zX#rHaV6');
 
 // Get database connection
 function getDB() {
