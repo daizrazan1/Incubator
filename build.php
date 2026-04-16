@@ -2,6 +2,7 @@
 require_once 'db_config.php';
 require_once 'compatibility.php';
 $pageTitle = 'Build Your PC - PC Part Sniper';
+$isLoggedInUser = isLoggedIn();
 
 $buildId = $_GET['build_id'] ?? ($_SESSION['temp_build_id'] ?? null);
 $build = null;
@@ -44,6 +45,7 @@ include 'includes/header.php';
 <div class="container">
     <h1 class="section-title"><?php echo __('build_pc'); ?></h1>
 
+    <?php if ($isLoggedInUser): ?>
     <div class="build-section" style="margin-bottom: 2rem;">
         <h2>AI Build Helper</h2>
         <p style="color: var(--text-secondary); margin-bottom: 1rem;">Tell the assistant your budget and goal, and it will suggest a PC build.</p>
@@ -51,6 +53,11 @@ include 'includes/header.php';
         <button class="btn" onclick="askAiHelper()">Get AI Build Advice</button>
         <div id="aiResponse" style="margin-top: 1rem; white-space: pre-wrap; color: var(--text);"></div>
     </div>
+    <?php else: ?>
+    <div class="alert alert-error" style="margin-bottom: 2rem;">
+        Please <a href="/login.php" style="text-decoration: underline; color: var(--highlight);">log in</a> to use the AI build helper.
+    </div>
+    <?php endif; ?>
     
     <div class="build-layout">
         <div class="build-main">
